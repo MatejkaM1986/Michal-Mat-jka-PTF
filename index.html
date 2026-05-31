@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131c;
+  --surface2: #1c1c28;
+  --border: #2a2a3a;
+  --accent: #6ee7b7;
+  --accent2: #818cf8;
+  --accent3: #fb923c;
+  --red: #f87171;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --mono: 'DM Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+.app { max-width: 1100px; margin: 0 auto; padding: 28px 16px; }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+.logo span { color: var(--accent); }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.date { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.refresh-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--accent); font-family: var(--mono); font-size: 12px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+.refresh-btn:hover { border-color: var(--accent); }
+.status { font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 4px 8px; border-radius: 4px; background: var(--surface); }
+.status.loading { color: var(--accent3); }
+.status.ok { color: var(--accent); }
+.status.err { color: var(--red); }
+
+/* METRIC GRID */
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 20px; }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.metric-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
+.metric-value { font-family: var(--mono); font-size: 20px; font-weight: 500; }
+.metric-sub { font-size: 12px; color: var(--muted); margin-top: 3px; font-family: var(--mono); }
+.green { color: var(--accent); }
+.red { color: var(--red); }
+.orange { color: var(--accent3); }
+.purple { color: var(--accent2); }
+
+/* TABS */
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface); border-radius: 10px; padding: 4px; }
+.tab { flex: 1; padding: 8px; text-align: center; font-size: 13px; font-weight: 600; border-radius: 7px; cursor: pointer; border: none; background: transparent; color: var(--muted); transition: all 0.15s; }
+.tab.active { background: var(--surface2); color: var(--text); }
+
+/* TABLE */
+.section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th { font-size: 10px; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.tbl th:first-child { text-align: left; border-radius: 8px 0 0 0; }
+.tbl th:last-child { border-radius: 0 8px 0 0; }
+.tbl td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+.tbl td:first-child { text-align: left; }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tbody tr:hover { background: var(--surface2); }
+.tbl-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
+.ticker-cell { font-family: var(--mono); font-weight: 500; font-size: 13px; }
+.name-cell { font-size: 12px; color: var(--muted); }
+.mono { font-family: var(--mono); }
+.badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 3px; margin-left: 4px; background: var(--surface2); color: var(--muted); }
+.bar { height: 3px; border-radius: 2px; margin-top: 3px; background: var(--border); }
+.bar-fill { height: 3px; border-radius: 2px; }
+
+/* PANEL */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* FX BAR */
+.fx-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; display: flex; gap: 20px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+.fx-item { font-size: 12px; color: var(--muted); }
+.fx-item input { background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 3px 7px; border-radius: 5px; width: 70px; margin-left: 6px; }
+.fx-btn { background: var(--accent2); color: var(--bg); border: none; border-radius: 6px; padding: 4px 12px; font-family: var(--sans); font-weight: 700; font-size: 12px; cursor: pointer; }
+
+/* CHART */
+.chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+
+/* FOOTER */
+.footer { font-size: 11px; color: var(--muted); text-align: center; margin-top: 20px; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">PORT<span>F</span>.IO</div>
+    <div class="header-right">
+      <span class="status" id="status">připravuji...</span>
+      <button class="refresh-btn" onclick="loadPrices()">↻ Aktualizovat</button>
+      <span class="date" id="dateLabel"></span>
+    </div>
+  </div>
+
+  <!-- FX kurzy -->
+  <div class="fx-bar">
+    <span class="fx-item">USD/CZK <input type="number" id="usdczk" value="20.8" step="0.1"></span>
+    <span class="fx-item">EUR/CZK <input type="number" id="eurczk" value="25.3" step="0.1"></span>
+    <button class="fx-btn" onclick="recalc()">Přepočítat</button>
+  </div>
+
+  <!-- METRIKY -->
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">Hodnota portfolia</div>
+      <div class="metric-value" id="m-total">—</div>
+      <div class="metric-sub" id="m-total-czk">načítám...</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Nerealizovaný zisk</div>
+      <div class="metric-value green" id="m-profit">—</div>
+      <div class="metric-sub green" id="m-profitpct">—</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">USD pozice</div>
+      <div class="metric-value" id="m-usd">—</div>
+      <div class="metric-sub" id="m-usd-czk">—</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">EUR pozice</div>
+      <div class="metric-value" id="m-eur">—</div>
+      <div class="metric-sub" id="m-eur-czk">—</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('positions', this)">Pozice</button>
+    <button class="tab" onclick="switchTab('brokers', this)">Brokeři</button>
+    <button class="tab" onclick="switchTab('chart', this)">Graf</button>
+    <button class="tab" onclick="switchTab('income', this)">Příjmy</button>
+    <button class="tab" onclick="switchTab('btc', this)">BTC</button>
+  </div>
+
+  <!-- POZICE -->
+  <div id="tab-positions" class="panel active">
+    <p class="section-label">Všechny pozice — aktuální stav</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th>Ticker</th><th>Název</th><th>Ks</th><th>Akt. cena</th>
+          <th>Hodnota</th><th>Vloženo</th><th>Profit</th><th>%</th><th>Broker</th>
+        </tr></thead>
+        <tbody id="positions-body">
+          <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">Načítám ceny...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BROKEŘI -->
+  <div id="tab-brokers" class="panel">
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+      <div>
+        <p class="section-label">DEGIRO</p>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Ticker</th><th>Ks</th><th>Hodnota CZK</th></tr></thead>
+            <tbody id="degiro-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <p class="section-label">TRADING 212</p>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Ticker</th><th>Ks</th><th>Hodnota CZK</th></tr></thead>
+            <tbody id="t212-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <p class="section-label">XTB</p>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Ticker</th><th>Ks</th><th>Hodnota CZK</th></tr></thead>
+            <tbody id="xtb-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRAF -->
+  <div id="tab-chart" class="panel">
+    <p class="section-label">Rozložení portfolia</p>
+    <div class="chart-wrap">
+      <canvas id="pieChart" role="img" aria-label="Rozložení portfolia podle hodnoty" style="max-height:340px"></canvas>
+    </div>
+    <p class="section-label">Výnos na pozici</p>
+    <div class="chart-wrap">
+      <canvas id="barChart" role="img" aria-label="Výnos každé pozice v %" style="max-height:360px"></canvas>
+    </div>
+  </div>
+
+
+  <!-- PŘÍJMY -->
+  <div id="tab-income" class="panel">
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px">
+      <div class="metric">
+        <div class="metric-label">Dividendy celkem</div>
+        <div class="metric-value green">16 040 Kč</div>
+        <div class="metric-sub green">T212 + XTB (čisté)</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Realizovaný zisk</div>
+        <div class="metric-value green">128 906 Kč</div>
+        <div class="metric-sub green">všichni brokeři</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Celkové příjmy</div>
+        <div class="metric-value green">144 946 Kč</div>
+        <div class="metric-sub">div. + realizace</div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;margin-bottom:8px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px" onclick="toggleSection('div-detail','div-arrow')">
+      <span class="section-label" style="margin:0">Dividendy po akciích</span>
+      <span id="div-arrow" style="color:var(--muted);font-size:12px;font-family:var(--mono)">▼ rozbalit</span>
+    </div>
+    <div id="div-detail" style="display:none;margin-bottom:20px">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Ticker</th><th>Název</th><th>Broker</th><th>Hrubá</th><th>Srážka</th><th>Čistá</th><th>CZK</th></tr></thead>
+          <tbody>
+            <tr><td class="mono" style="color:#D85A30">MO</td><td class="name-cell">Altria</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">$309,92</td><td class="mono red">-$46,66</td><td class="mono green">$263,26</td><td class="mono green">~5 476 Kč</td></tr>
+            <tr><td class="mono" style="color:#818cf8">O</td><td class="name-cell">Realty Income</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">$102,81</td><td class="mono red">-$13,11</td><td class="mono green">$89,70</td><td class="mono green">~1 866 Kč</td></tr>
+            <tr><td class="mono" style="color:#818cf8">VICI</td><td class="name-cell">VICI Properties</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">$98,07</td><td class="mono red">-$12,07</td><td class="mono green">$86,00</td><td class="mono green">~1 789 Kč</td></tr>
+            <tr><td class="mono" style="color:#1D9E75">ASML</td><td class="name-cell">ASML</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">€50,86</td><td class="mono red">-€7,68</td><td class="mono green">€43,18</td><td class="mono green">~1 092 Kč</td></tr>
+            <tr><td class="mono" style="color:#378ADD">MSFT</td><td class="name-cell">Microsoft</td><td class="mono" style="color:var(--muted)">T212</td><td class="mono">€35,68</td><td class="mono">—</td><td class="mono green">€35,68</td><td class="mono green">~902 Kč</td></tr>
+            <tr><td class="mono" style="color:#D85A30">RHM</td><td class="name-cell">Rheinmetall</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">€39,21</td><td class="mono red">-€10,35</td><td class="mono green">€28,86</td><td class="mono green">~730 Kč</td></tr>
+            <tr><td class="mono" style="color:#534AB7">META</td><td class="name-cell">Meta</td><td class="mono" style="color:var(--muted)">T212</td><td class="mono">€15,10</td><td class="mono">—</td><td class="mono green">€15,10</td><td class="mono green">~382 Kč</td></tr>
+            <tr><td class="mono" style="color:#378ADD">GOOGL</td><td class="name-cell">Alphabet</td><td class="mono" style="color:var(--muted)">XTB+T212</td><td class="mono">$11,44+€13,06</td><td class="mono red">-$1,65</td><td class="mono green">~€22,50</td><td class="mono green">~569 Kč</td></tr>
+            <tr><td class="mono" style="color:#534AB7">LRCX</td><td class="name-cell">Lam Research</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">$13,49</td><td class="mono red">-$2,04</td><td class="mono green">$11,45</td><td class="mono green">~238 Kč</td></tr>
+            <tr><td class="mono" style="color:#888780">Ostatní</td><td class="name-cell">PYPL, MC, P911, CVS, PEP, DIS, RDSB...</td><td class="mono" style="color:var(--muted)">XTB+T212</td><td class="mono">různé</td><td class="mono">různé</td><td class="mono green">—</td><td class="mono green">~996 Kč</td></tr>
+            <tr style="background:var(--surface2)"><td colspan="5" style="color:var(--muted);font-size:12px;padding:9px 12px">CELKEM</td><td class="mono green" style="font-weight:500">—</td><td class="mono green" style="font-weight:500">16 040 Kč</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;margin-bottom:8px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px" onclick="toggleSection('rz-detail','rz-arrow')">
+      <span class="section-label" style="margin:0">Realizovaný zisk — uzavřené pozice</span>
+      <span id="rz-arrow" style="color:var(--muted);font-size:12px;font-family:var(--mono)">▼ rozbalit</span>
+    </div>
+    <div id="rz-detail" style="display:none">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Ticker</th><th>Název</th><th>Broker</th><th>Nákup</th><th>Prodej</th><th>P/L</th><th>CZK</th></tr></thead>
+          <tbody>
+            <tr><td class="mono" style="color:#1D9E75">ALGN</td><td class="name-cell">Align Technology</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">~$130</td><td class="mono">$192,00</td><td class="mono green">+$616,40</td><td class="mono green">+12 821 Kč</td></tr>
+            <tr><td class="mono" style="color:#534AB7">LRCX</td><td class="name-cell">Lam Research (č. prodej)</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">$76,29</td><td class="mono">$250,00</td><td class="mono green">+$347,42</td><td class="mono green">+7 226 Kč</td></tr>
+            <tr><td class="mono" style="color:#639922">WBD</td><td class="name-cell">Warner Bros Discovery</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">~$7,71</td><td class="mono">$10–11,10</td><td class="mono green">+$273,32</td><td class="mono green">+5 685 Kč</td></tr>
+            <tr><td class="mono" style="color:#818cf8">O</td><td class="name-cell">Realty Income</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">~$52</td><td class="mono">$67,20</td><td class="mono green">+$209,11</td><td class="mono green">+4 349 Kč</td></tr>
+            <tr><td class="mono" style="color:#639922">TUI</td><td class="name-cell">TUI</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">~€6,17</td><td class="mono">€6,90</td><td class="mono green">+€92,69</td><td class="mono green">+2 345 Kč</td></tr>
+            <tr><td class="mono" style="color:#378ADD">RR</td><td class="name-cell">Rolls-Royce</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">£3,99</td><td class="mono">£4,94</td><td class="mono green">+$25,44</td><td class="mono green">+529 Kč</td></tr>
+            <tr><td class="mono" style="color:#378ADD">PEP</td><td class="name-cell">PepsiCo</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">~$130</td><td class="mono">$137,45</td><td class="mono green">+$30,94</td><td class="mono green">+644 Kč</td></tr>
+            <tr><td class="mono" style="color:#378ADD">CVS</td><td class="name-cell">CVS Health</td><td class="mono" style="color:var(--muted)">XTB+DEGIRO</td><td class="mono">~$55</td><td class="mono">$58–69</td><td class="mono green">+$37,66</td><td class="mono green">+783 Kč</td></tr>
+            <tr><td class="mono" style="color:#888780">WPC</td><td class="name-cell">W. P. Carey</td><td class="mono" style="color:var(--muted)">XTB+DEGIRO</td><td class="mono">~$53</td><td class="mono">$67</td><td class="mono green">+$14,01</td><td class="mono green">+291 Kč</td></tr>
+            <tr><td class="mono" style="color:#D85A30">P911</td><td class="name-cell">Porsche</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">~€74</td><td class="mono">€68,60</td><td class="mono red">-€28,22</td><td class="mono red">-714 Kč</td></tr>
+            <tr><td class="mono" style="color:#818cf8">MC</td><td class="name-cell">LVMH</td><td class="mono" style="color:var(--muted)">XTB</td><td class="mono">~€665</td><td class="mono">€623</td><td class="mono red">-€42,97</td><td class="mono red">-1 087 Kč</td></tr>
+            <tr><td class="mono" style="color:#888780">Ostatní</td><td class="name-cell">PLTR, DIS, TSLA, NFLX, BABA, Corsair...</td><td class="mono" style="color:var(--muted)">DEGIRO+T212</td><td class="mono">—</td><td class="mono">—</td><td class="mono green">zbytek</td><td class="mono green">zbytek</td></tr>
+            <tr style="background:var(--surface2)"><td colspan="5" style="color:var(--muted);font-size:12px;padding:9px 12px">CELKEM (dle Monery)</td><td class="mono green" style="font-weight:500">—</td><td class="mono green" style="font-weight:500">128 906 Kč</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BTC -->
+  <div id="tab-btc" class="panel">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px">
+      <div class="metric" style="border-radius:12px">
+        <div class="metric-label">Celková BTC pozice</div>
+        <div class="metric-value orange">0,164 BTC</div>
+        <div class="metric-sub" id="btc-czk-val">—</div>
+      </div>
+      <div class="metric" style="border-radius:12px">
+        <div class="metric-label">Cíl — Tesla Highland</div>
+        <div class="metric-value purple">$215 000</div>
+        <div class="metric-sub" id="btc-progress">—</div>
+      </div>
+    </div>
+    <p class="section-label">Daňový stav FIFO (k 30. 5. 2026)</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <tbody>
+          <tr><td>Osvobozeno (&gt;3 roky)</td><td class="green mono">0,1132 BTC</td></tr>
+          <tr><td>Zdanitelné (&lt;3 roky)</td><td class="red mono">0,0565 BTC</td></tr>
+          <tr><td>Konec 2026</td><td class="green mono">0,1248 BTC osvobozeno</td></tr>
+          <tr><td>Polovina 2027</td><td class="green mono">0,1382 BTC osvobozeno</td></tr>
+          <tr><td>Konec 2027</td><td class="green mono">0,1488 BTC osvobozeno</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="section-label">Scénáře prodeje</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <tbody>
+          <tr><td>0,11 BTC → 400 000 Kč</td><td class="orange mono">$175 000</td></tr>
+          <tr><td>0,1382 BTC → 400 000 Kč (H2 2027)</td><td class="orange mono">$139 500</td></tr>
+          <tr><td>0,1382 BTC → 700 000 Kč</td><td class="orange mono">$244 000</td></tr>
+          <tr><td>0,1488 BTC → 700 000 Kč (konec 2027)</td><td class="orange mono">$226 000</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer" id="footer">data: Yahoo Finance denní close | kurzy zadány ručně</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ============ PORTFOLIO DATA ============
+const POSITIONS = [
+  // USD pozice
+  { sym:'GOOGL', name:'Alphabet',      qty:46,      curr:'USD', avgUsd:163.44, yahoo:'GOOGL',
+    brokers:{DEGIRO:24, 'T212':11, XTB:11} },
+  { sym:'BRK.B', name:'Berkshire',     qty:14.016,  curr:'USD', avgUsd:458.94, yahoo:'BRK-B',
+    brokers:{'T212':5.016, XTB:9} },
+  { sym:'META',  name:'Meta',          qty:10,      curr:'USD', avgUsd:331.72, yahoo:'META',
+    brokers:{DEGIRO:5, 'T212':5} },
+  { sym:'SOFI',  name:'SoFi',          qty:317,     curr:'USD', avgUsd:9.49,   yahoo:'SOFI',
+    brokers:{'T212':90, XTB:227} },
+  { sym:'AMZN',  name:'Amazon',        qty:12,      curr:'USD', avgUsd:197.54, yahoo:'AMZN',
+    brokers:{XTB:12} },
+  { sym:'NU',    name:'Nu Holdings',   qty:200,     curr:'USD', avgUsd:14.08,  yahoo:'NU',
+    brokers:{XTB:200} },
+  { sym:'LRCX',  name:'Lam Research',  qty:8,       curr:'USD', avgUsd:93.74,  yahoo:'LRCX',
+    brokers:{XTB:8} },
+  { sym:'MO',    name:'Altria',        qty:30,      curr:'USD', avgUsd:43.91,  yahoo:'MO',
+    brokers:{XTB:30} },
+  { sym:'PYPL',  name:'PayPal',        qty:46,      curr:'USD', avgUsd:64.57,  yahoo:'PYPL',
+    brokers:{XTB:46} },
+  { sym:'MSFT',  name:'Microsoft',     qty:4,       curr:'USD', avgUsd:276.32, yahoo:'MSFT',
+    brokers:{'T212':4} },
+  { sym:'NIO',   name:'Nio',           qty:200,     curr:'USD', avgUsd:4.95,   yahoo:'NIO',
+    brokers:{XTB:200} },
+  { sym:'VICI',  name:'VICI Prop',     qty:36,      curr:'USD', avgUsd:28.44,  yahoo:'VICI',
+    brokers:{XTB:36} },
+  { sym:'SPGI',  name:'S&P Global',    qty:2,       curr:'USD', avgUsd:405.00, yahoo:'SPGI',
+    brokers:{XTB:2} },
+  // EUR pozice
+  { sym:'ASML',  name:'ASML',          qty:5,       curr:'EUR', avgEur:651.62, yahoo:'ASML.AS',
+    brokers:{XTB:5} },
+  { sym:'VWCE',  name:'VWCE ETF',      qty:26,      curr:'EUR', avgEur:96.22,  yahoo:'VWCE.DE',
+    brokers:{DEGIRO:15, XTB:11} },
+  { sym:'RHM',   name:'Rheinmetall',   qty:2,       curr:'EUR', avgEur:483.03, yahoo:'RHM.DE',
+    brokers:{XTB:2} },
+  { sym:'CSPX',  name:'iShares CSPX',  qty:0.8009,  curr:'EUR', avgEur:429.62, yahoo:'CSPX.L',
+    brokers:{'T212':0.8009} },
+];
+
+const COLORS = [
+  '#378ADD','#1D9E75','#534AB7','#D85A30','#BA7517','#0F6E56',
+  '#639922','#993C1D','#7F77DD','#3B6D11','#E24B4A','#D4537E',
+  '#185FA5','#854F0B','#A32D2D','#5F5E5A','#3C3489'
+];
+
+let prices = {};
+let charts = {};
+
+// ============ LOAD PRICES ============
+async function loadPrices() {
+  setStatus('načítám...','loading');
+  const syms = POSITIONS.map(p => p.yahoo).join(',');
+  
+  try {
+    // Yahoo Finance v7 quote API (CORS proxy přes allorigins)
+    const url = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${syms}`;
+    const proxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+    const res = await fetch(proxy);
+    const data = await res.json();
+    
+    if (data?.quoteResponse?.result) {
+      data.quoteResponse.result.forEach(q => {
+        prices[q.symbol] = q.regularMarketPrice;
+      });
+      setStatus(`aktualizováno ${new Date().toLocaleTimeString('cs-CZ')}`, 'ok');
+    } else {
+      throw new Error('no data');
+    }
+  } catch(e) {
+    // Fallback - použij poslední known ceny
+    // Fallback ceny — Yahoo Finance close 29.5.2026
+    const fallback = {
+      'GOOGL':380.34,'BRK-B':479.92,'META':632.21,'SOFI':18.22,
+      'AMZN':274.00,'NU':13.14,'LRCX':318.00,'MO':71.97,
+      'PYPL':44.80,'MSFT':426.99,'NIO':5.75,'VICI':28.33,'SPGI':416.73,
+      'ASML.AS':1391.00,'VWCE.DE':162.82,'RHM.DE':1293.40,'CSPX.L':162.82
+    };
+    Object.assign(prices, fallback);
+    setStatus('offline — fallback ceny 29.5.', 'err');
+  }
+  
+  recalc();
+}
+
+function setStatus(msg, cls) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = 'status ' + cls;
+}
+
+// ============ RECALCULATE ============
+function recalc() {
+  const usdczk = parseFloat(document.getElementById('usdczk').value) || 20.8;
+  const eurczk = parseFloat(document.getElementById('eurczk').value) || 25.3;
+
+  let totalCzk = 0, costCzk = 0;
+  let totalUsd = 0, costUsd = 0;
+  let totalEur = 0, costEur = 0;
+
+  const rows = POSITIONS.map((p, i) => {
+    const price = prices[p.yahoo] || 0;
+    let valNative, costNative, valCzk, costCzkLocal;
+
+    if (p.curr === 'USD') {
+      valNative  = p.qty * price;
+      costNative = p.qty * (p.avgUsd || 0);
+      valCzk     = valNative * usdczk;
+      costCzkLocal = costNative * usdczk;
+      totalUsd += valNative;
+      costUsd  += costNative;
+    } else {
+      valNative  = p.qty * price;
+      costNative = p.qty * (p.avgEur || 0);
+      valCzk     = valNative * eurczk;
+      costCzkLocal = costNative * eurczk;
+      totalEur += valNative;
+      costEur  += costNative;
+    }
+
+    totalCzk += valCzk;
+    costCzk  += costCzkLocal;
+
+    const profit     = valNative - costNative;
+    const profitCzk  = valCzk - costCzkLocal;
+    const profitPct  = costNative > 0 ? (profit/costNative)*100 : 0;
+    const isPos      = profit >= 0;
+    const brokerList = Object.keys(p.brokers).join('+');
+    const maxPct     = 300;
+    const barW       = Math.min(Math.abs(profitPct)/maxPct*100, 100);
+
+    return { p, price, valNative, costNative, valCzk, costCzkLocal,
+             profit, profitCzk, profitPct, isPos, brokerList, barW, color: COLORS[i] };
+  });
+
+  // Sort by valCzk desc
+  rows.sort((a,b) => b.valCzk - a.valCzk);
+  const profitCzk = totalCzk - costCzk;
+  const profitPct = costCzk > 0 ? (profitCzk/costCzk)*100 : 0;
+
+  // ---- METRIKY ----
+  document.getElementById('m-total').textContent = fmt(totalCzk) + ' Kč';
+  document.getElementById('m-total-czk').textContent = 'Vloženo: ' + fmt(costCzk) + ' Kč';
+  document.getElementById('m-profit').textContent = (profitCzk>=0?'+':'')+fmt(profitCzk)+' Kč';
+  document.getElementById('m-profitpct').textContent = (profitPct>=0?'+':'')+profitPct.toFixed(2)+' %';
+  document.getElementById('m-profit').className = 'metric-value ' + (profitCzk>=0?'green':'red');
+  document.getElementById('m-profitpct').className = profitCzk>=0?'metric-sub green':'metric-sub red';
+  document.getElementById('m-usd').textContent = '$' + fmtN(totalUsd);
+  document.getElementById('m-usd-czk').textContent = fmt(totalUsd*usdczk) + ' Kč';
+  document.getElementById('m-eur').textContent = '€' + fmtN(totalEur);
+  document.getElementById('m-eur-czk').textContent = fmt(totalEur*eurczk) + ' Kč';
+
+  // ---- BTC ----
+  const btcPrice = prices['BTC-USD'] || 73485;
+  const btcVal = 0.164 * btcPrice * usdczk;
+  document.getElementById('btc-czk-val').textContent = '~' + fmt(btcVal) + ' Kč';
+  const btcPct = Math.round(btcPrice/215000*100);
+  document.getElementById('btc-progress').textContent = btcPct + '% cíle ($'+btcPrice.toLocaleString()+')';
+
+  // ---- POSITIONS TABLE ----
+  document.getElementById('positions-body').innerHTML = rows.map(r => {
+    const priceStr = r.p.curr==='USD'
+      ? '$'+r.price.toFixed(2)
+      : '€'+r.price.toFixed(2);
+    const valStr = r.p.curr==='USD'
+      ? '$'+fmtN(r.valNative)+' <span style="color:var(--muted);font-size:11px">('+fmt(r.valCzk)+' Kč)</span>'
+      : '€'+fmtN(r.valNative)+' <span style="color:var(--muted);font-size:11px">('+fmt(r.valCzk)+' Kč)</span>';
+    const profStr = r.p.curr==='USD'
+      ? (r.profit>=0?'+':'')+' $'+fmtN(r.profit)
+      : (r.profit>=0?'+':'')+' €'+fmtN(r.profit);
+    const cl = r.isPos ? 'green' : 'red';
+    const etf = ['VWCE','CSPX'].includes(r.p.sym) ? '<span class="badge">ETF</span>' : '';
+    return `<tr>
+      <td><span class="ticker-cell" style="color:${r.color}">${r.p.sym}</span>${etf}</td>
+      <td class="name-cell">${r.p.name}<div class="bar"><div class="bar-fill" style="width:${r.barW}%;background:${r.isPos?'var(--accent)':'var(--red)'}"></div></div></td>
+      <td class="mono">${r.p.qty % 1 === 0 ? r.p.qty : r.p.qty.toFixed(3)}</td>
+      <td class="mono">${priceStr}</td>
+      <td>${valStr}</td>
+      <td class="mono" style="color:var(--muted)">${r.p.curr==='USD'?'$'+fmtN(r.costNative):'€'+fmtN(r.costNative)}</td>
+      <td class="mono ${cl}">${profStr}</td>
+      <td class="mono ${cl}">${r.profitPct>=0?'+':''}${r.profitPct.toFixed(1)}%</td>
+      <td class="mono" style="color:var(--muted);font-size:11px">${r.brokerList}</td>
+    </tr>`;
+  }).join('');
+
+  // ---- BROKERS TABLE ----
+  const brokerRows = (broker) => rows
+    .filter(r => r.p.brokers[broker])
+    .map(r => {
+      const qty = r.p.brokers[broker];
+      const val = qty * (r.p.curr==='USD' ? r.price*usdczk : r.price*eurczk);
+      return `<tr><td><span style="color:${r.color};font-family:var(--mono)">${r.p.sym}</span></td>
+        <td class="mono">${qty % 1 === 0 ? qty : qty.toFixed(3)}</td>
+        <td class="mono">${fmt(val)} Kč</td></tr>`;
+    }).join('');
+
+  document.getElementById('degiro-body').innerHTML = brokerRows('DEGIRO');
+  document.getElementById('t212-body').innerHTML   = brokerRows('T212');
+  document.getElementById('xtb-body').innerHTML    = brokerRows('XTB');
+
+  // ---- CHARTS ----
+  renderCharts(rows);
+}
+
+// ============ CHARTS ============
+function renderCharts(rows) {
+  if (charts.pie) charts.pie.destroy();
+  if (charts.bar) charts.bar.destroy();
+
+  const pieCtx = document.getElementById('pieChart').getContext('2d');
+  charts.pie = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: rows.map(r => r.p.sym),
+      datasets: [{
+        data: rows.map(r => Math.round(r.valCzk)),
+        backgroundColor: rows.map(r => r.color),
+        borderWidth: 1, borderColor: '#ffffff11'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => ` ${c.label}: ${fmt(c.raw)} Kč` } }
+      }
+    }
+  });
+
+  const sorted = [...rows].sort((a,b) => a.profitPct - b.profitPct);
+  const barCtx = document.getElementById('barChart').getContext('2d');
+  charts.bar = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(r => r.p.sym),
+      datasets: [{
+        data: sorted.map(r => r.profitPct),
+        backgroundColor: sorted.map(r => r.profitPct >= 0 ? '#1D9E75' : '#f87171'),
+        borderRadius: 3, borderSkipped: false
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => ` ${c.raw>=0?'+':''}${c.raw.toFixed(1)} %` } }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { callback: v => v+'%', font:{size:11} } },
+        y: { grid: { display: false }, ticks: { font:{size:11} } }
+      }
+    }
+  });
+}
+
+// ============ TABS ============
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ============ UTILS ============
+function fmt(n) { return Math.round(n).toLocaleString('cs-CZ'); }
+function fmtN(n) {
+  const a = Math.abs(n);
+  if (a >= 1000) return Math.round(n).toLocaleString('cs-CZ');
+  return n.toFixed(2);
+}
+
+
+// ============ TOGGLE SECTIONS ============
+function toggleSection(id, arrowId) {
+  const el = document.getElementById(id);
+  const arrow = document.getElementById(arrowId);
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    if (arrow) arrow.textContent = '▲ sbalit';
+  } else {
+    el.style.display = 'none';
+    if (arrow) arrow.textContent = '▼ rozbalit';
+  }
+}
+
+// ============ INIT ============
+document.getElementById('dateLabel').textContent =
+  new Date().toLocaleDateString('cs-CZ', {day:'numeric',month:'long',year:'numeric'});
+
+loadPrices();
+</script>
+</body>
+</html>
